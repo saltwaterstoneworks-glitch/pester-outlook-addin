@@ -1,7 +1,9 @@
-import { trackingHeader } from './tracking.js';
+import { geoffreyMailbox, rapidMarker, trackingHeader } from './tracking.js?v=2';
 
 const button = document.querySelector('button');
 const status = document.querySelector('[role="status"]');
+const rapid = new URLSearchParams(globalThis.location?.search).get('mode') === 'rapid';
+const marker = rapid ? rapidMarker : '1';
 
 function officeCall(invoke) {
   return new Promise((resolve, reject) => invoke((result) => {
@@ -25,8 +27,13 @@ try {
   if (host !== Office.HostType.Outlook || !item?.internetHeaders) {
     throw new Error('Compose an email in a supported version of Outlook to use Pester.');
   }
+  const workAddress = mailbox.userProfile.emailAddress.toLowerCase();
+  if (rapid) {
+    document.querySelector('main > p').textContent = 'Send this test estimate to yourself. Pester checks for a reply before each one-minute reminder.';
+    if (workAddress !== geoffreyMailbox) throw new Error('This one-minute pilot is assigned to Geoffrey only.');
+  }
   const headers = await officeCall((done) => item.internetHeaders.getAsync([trackingHeader], done));
-  let tracked = Object.entries(headers ?? {}).some(([name, value]) => name.toLowerCase() === trackingHeader && value === '1');
+  let tracked = Object.entries(headers ?? {}).some(([name, value]) => name.toLowerCase() === trackingHeader && value === marker);
   render(tracked);
   button.disabled = false;
 
@@ -38,13 +45,15 @@ try {
       } else {
         const [to, cc, bcc] = await Promise.all([item.to, item.cc, item.bcc].map((recipients) =>
           officeCall((done) => recipients.getAsync(done))));
-        const workDomain = mailbox.userProfile.emailAddress.toLowerCase().split('@')[1];
-        const recipientDomain = to[0]?.emailAddress?.toLowerCase().split('@')[1];
-        if (to.length !== 1 || cc.length || bcc.length || !workDomain || workDomain !== recipientDomain) {
-          status.textContent = 'Choose one internal address in To and clear Cc and Bcc.';
+        const recipient = to[0]?.emailAddress?.toLowerCase();
+        const workDomain = workAddress.split('@')[1];
+        const allowed = rapid ? recipient === geoffreyMailbox : workDomain && recipient?.split('@')[1] === workDomain;
+        if (to.length !== 1 || cc.length || bcc.length || !allowed) {
+          status.textContent = rapid ? 'Address this test only to yourself and clear Cc and Bcc.'
+            : 'Choose one internal address in To and clear Cc and Bcc.';
           return;
         }
-        await officeCall((done) => item.internetHeaders.setAsync({ [trackingHeader]: '1' }, done));
+        await officeCall((done) => item.internetHeaders.setAsync({ [trackingHeader]: marker }, done));
       }
       tracked = !tracked;
       render(tracked);
@@ -55,6 +64,6 @@ try {
     }
   });
 } catch (error) {
-  status.textContent = error.message.startsWith('Compose an email')
+  status.textContent = error.message.startsWith('Compose an email') || error.message.startsWith('This one-minute pilot')
     ? error.message : 'Pester could not load tracking. Reopen the add-in to try again.';
 }
