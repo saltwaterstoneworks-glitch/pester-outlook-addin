@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Pester</title>
-  <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="taskpane.css">
+  <link rel="stylesheet" href="theme.css?v=4">
+  <link rel="stylesheet" href="taskpane.css?v=4">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" src="taskpane.js?v=3"></script>
+  <script type="module" src="taskpane.js?v=4"></script>
 </head>
 <body>
   <main>
     <h1>Estimate follow-up</h1>
-    <p>Choose one approved internal test recipient. Pester starts tracking when you send the email.</p>
+    <p>The work-PC pilot starts with an estimate to yourself. Choose one approved recipient and leave Cc and Bcc empty.</p>
     <button type="button" disabled>Track estimate</button>
     <p role="status" aria-live="polite">Connecting to Outlook…</p>
     <a id="settings-link" href="settings.html">Follow-up settings</a>
+    <p><a id="mode-link" href="taskpane.html?mode=rapid">Open one-minute self-test</a></p>
   </main>
 </body>
 </html>

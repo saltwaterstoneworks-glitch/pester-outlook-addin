@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Follow-up settings · Pester</title>
-  <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="settings.css">
-  <script type="module" src="settings.mjs"></script>
+  <link rel="stylesheet" href="theme.css?v=4">
+  <link rel="stylesheet" href="settings.css?v=4">
+  <script type="module" src="settings.mjs?v=4"></script>
 </head>
 <body>
   <header class="masthead">
@@ -31,19 +31,21 @@
             <div class="field-grid">
               <label>Days between emails<input id="interval" type="number" min="1" step="1" required inputmode="numeric"></label>
               <label>End follow-ups<select id="end-rule">
-                <option value="30">After 30 days</option><option value="60">After 60 days</option><option value="90">After 90 days</option>
-                <option value="days">After a custom duration</option><option value="date">On a specific date</option>
+                <option value="30">After 30 business days</option><option value="60">After 60 business days</option><option value="90">After 90 business days</option>
+                <option value="business">Custom business days</option><option value="days">Custom calendar days</option><option value="date">On a specific date</option>
               </select></label>
-              <label id="duration-field" hidden>Number of calendar days<input id="duration" type="number" min="1" step="1" inputmode="numeric"></label>
+              <label id="duration-field" hidden><span id="duration-label">Number of days</span><input id="duration" type="number" min="1" step="1" inputmode="numeric"></label>
               <label id="date-field" hidden>Last allowed send date<input id="end-date" type="date"></label>
             </div>
-            <label class="check-row"><span><strong>Skip weekends</strong><small>Count Monday through Friday between emails.</small></span><input type="checkbox" id="weekdays" role="switch"></label>
+            <label class="check-row"><span><strong>Skip weekends</strong><small>Count Monday through Friday and skip office closures.</small></span><input type="checkbox" id="weekdays" role="switch"></label>
+            <details class="closures"><summary>Office closure dates</summary><label>One date per line (YYYY-MM-DD)<textarea id="holidays" rows="2" placeholder="2026-12-25"></textarea></label></details>
           </section>
           <section class="panel messages" aria-labelledby="emails-title">
             <div class="section-head"><h2 id="emails-title">Reminder emails</h2><button type="button" class="text-button" id="add-email">+ Add email</button></div>
-            <p class="hint">Each email goes out once, in order. A blank subject keeps the estimate’s subject.</p>
+            <p class="hint">Save up to ten messages in send order. A blank subject keeps the estimate’s subject.</p>
             <div id="emails"></div>
-            <label class="check-row"><span><strong>Repeat the last email</strong><small>Continue at the same interval until the end date.</small></span><input type="checkbox" id="repeat" role="switch"></label>
+            <label class="after-last">After the last message<select id="after-last"><option value="cycle">Start again with email 1</option><option value="last">Repeat the last email</option><option value="stop">Stop sending</option></select></label>
+            <label class="check-row"><span><strong>Request read receipts for reminders</strong><small>The recipient can choose whether to confirm an open.</small></span><input type="checkbox" id="receipt" role="switch"></label>
           </section>
           <section class="panel" aria-labelledby="appearance-title">
             <h2 id="appearance-title">Color scheme</h2>
@@ -58,7 +60,7 @@
         <aside class="panel preview" aria-labelledby="preview-title">
           <h2 id="preview-title">Schedule preview</h2>
           <label class="preview-date">If the estimate is sent on<input id="sent-on" type="date" required></label>
-          <div id="timeline"></div>
+          <div id="timeline"></div><button type="button" class="text-button" id="expand-preview" hidden>Show more dates</button>
           <p class="reply-note"><span aria-hidden="true">↩</span> A reply ends the sequence.</p>
         </aside>
       </div>
@@ -68,6 +70,8 @@
           <button type="button" class="secondary" id="save-draft">Save for this estimate</button>
           <button type="button" class="text-button" id="load-defaults">Use my defaults</button>
         </div>
+        <div class="transfer"><button type="button" class="text-button" id="export-plan">Download sender copy</button><label class="import-label">Open a saved plan<input type="file" id="import-plan" accept=".json,application/json"></label></div>
+        <p class="hint" id="sync-hint">The work PC picks up downloaded custom plans from Downloads.</p>
         <p id="save-status" role="status" aria-live="polite"></p>
       </footer>
     </form>

@@ -1,11 +1,12 @@
 import { geoffreyMailbox, rapidMarker, trackingHeader } from './tracking.js?v=2';
-import { themeKey, themes } from './sequence.mjs';
-import { keepDraftDefaults } from './settings-store.mjs';
+import { planHeader, themeKey, themes } from './sequence.mjs?v=4';
+import { freezePlan } from './settings-store.mjs?v=4';
 
 const button = document.querySelector('button');
 const status = document.querySelector('[role="status"]');
 const rapid = new URLSearchParams(globalThis.location?.search).get('mode') === 'rapid';
-const marker = rapid ? rapidMarker : '1';
+const modeLink = document.getElementById('mode-link');
+if (rapid) { modeLink.href = 'taskpane.html'; modeLink.textContent = 'Use my business-day schedule'; }
 if (rapid) document.getElementById('settings-link').href = 'settings.html?mode=rapid';
 
 function officeCall(invoke) {
@@ -18,9 +19,12 @@ function officeCall(invoke) {
   }));
 }
 
-function render(tracked) {
-  button.textContent = tracked ? 'Remove tracking' : 'Track estimate';
-  status.textContent = tracked ? 'Marked. Pester follows up after you send to an approved test recipient.' : '';
+function render(active) {
+  button.textContent = active ? 'Remove tracking' : 'Track estimate';
+  if (!active) { status.textContent = ''; return; }
+  status.textContent = active === planHeader
+    ? 'Marked for your saved schedule. Start the Pester sender on the work PC.'
+    : 'Marked for the original pilot sender.';
 }
 
 try {
@@ -37,8 +41,9 @@ try {
     document.querySelector('main > p').textContent = 'Send this test estimate to yourself. Pester checks for a reply before each one-minute reminder.';
     if (workAddress !== geoffreyMailbox) throw new Error('This one-minute pilot is assigned to Geoffrey only.');
   }
-  const headers = await officeCall((done) => item.internetHeaders.getAsync([trackingHeader], done));
-  let tracked = Object.entries(headers ?? {}).some(([name, value]) => name.toLowerCase() === trackingHeader && value === marker);
+  const headers = await officeCall((done) => item.internetHeaders.getAsync([trackingHeader, planHeader], done));
+  const known = Object.entries(headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]);
+  let tracked = known.find(([name, value]) => value && (name === planHeader || name === trackingHeader))?.[0] ?? null;
   render(tracked);
   button.disabled = false;
 
@@ -46,7 +51,7 @@ try {
     button.disabled = true;
     try {
       if (tracked) {
-        await officeCall((done) => item.internetHeaders.removeAsync([trackingHeader], done));
+        await officeCall((done) => item.internetHeaders.removeAsync([trackingHeader, planHeader], done));
       } else {
         const [to, cc, bcc] = await Promise.all([item.to, item.cc, item.bcc].map((recipients) =>
           officeCall((done) => recipients.getAsync(done))));
@@ -58,10 +63,11 @@ try {
             : 'Choose one internal address in To and clear Cc and Bcc.';
           return;
         }
-        if (!rapid) await keepDraftDefaults(Office);
-        await officeCall((done) => item.internetHeaders.setAsync({ [trackingHeader]: marker }, done));
+        const field = rapid ? trackingHeader : planHeader;
+        const value = rapid ? rapidMarker : await freezePlan(Office);
+        await officeCall((done) => item.internetHeaders.setAsync({ [field]: value }, done));
       }
-      tracked = !tracked;
+      tracked = tracked ? null : (rapid ? trackingHeader : planHeader);
       render(tracked);
     } catch {
       status.textContent = 'Outlook could not update tracking. Try again.';

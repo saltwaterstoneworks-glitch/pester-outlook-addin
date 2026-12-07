@@ -1,5 +1,5 @@
-import { endDay, isDay, previewSchedule, validatePlan } from './sequence.mjs';
-import { outlookStore, previewStore } from './settings-store.mjs';
+import { endDay, isDay, maxEmails, planId, previewSchedule, validatePlan } from './sequence.mjs?v=4';
+import { outlookStore, previewStore } from './settings-store.mjs?v=4';
 
 const $ = id => document.getElementById(id);
 const editor = $('editor');
@@ -12,6 +12,7 @@ const formatDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month:
 let store;
 let saved;
 let busy = false;
+let previewLimit = 4;
 
 function today() {
   const d = new Date();
@@ -32,11 +33,14 @@ function applyTheme(theme) {
 }
 function updateEndFields() {
   const rule = $('end-rule').value;
-  $('duration-field').hidden = rule !== 'days';
+  $('duration-field').hidden = !['days', 'business'].includes(rule);
+  $('duration-label').textContent = rule === 'business' ? 'Number of business days' : 'Number of calendar days';
   $('date-field').hidden = rule !== 'date';
 }
 function updateCards() {
   const all = [...cards.children];
+  $('add-email').disabled = all.length >= maxEmails;
+  $('add-email').textContent = all.length >= maxEmails ? '10 of 10 emails' : '+ Add email';
   all.forEach((card, i) => {
     card.querySelector('.email-number').textContent = 'Email ' + (i + 1);
     card.querySelector('.email-subtitle').textContent = card.querySelector('.subject').value.trim() || 'Estimate subject';
@@ -55,10 +59,12 @@ function appendEmail(email, open = false) {
 function showPlan(plan) {
   $('interval').value = plan.intervalDays;
   $('weekdays').checked = plan.weekdaysOnly;
-  $('repeat').checked = plan.repeatLast;
-  $('duration').value = plan.end.days ?? 30;
+  $('after-last').value = plan.afterLast;
+  $('receipt').checked = plan.requestReceipt;
+  $('holidays').value = plan.holidays.join('\n');
+  $('duration').value = plan.end.businessDays ?? plan.end.days ?? 60;
   $('end-date').value = plan.end.date ?? '';
-  $('end-rule').value = plan.end.date ? 'date' : [30, 60, 90].includes(plan.end.days) ? String(plan.end.days) : 'days';
+  $('end-rule').value = plan.end.date ? 'date' : plan.end.days ? 'days' : [30, 60, 90].includes(plan.end.businessDays) ? String(plan.end.businessDays) : 'business';
   updateEndFields();
   cards.replaceChildren();
   plan.emails.forEach((email, index) => appendEmail(email, index === 0));
@@ -71,10 +77,11 @@ function readPlan() {
     subject: card.querySelector('.subject').value.trim(),
     body: card.querySelector('.body').value.trim(),
   }));
-  const end = rule === 'date' ? { date: $('end-date').value } : { days: rule === 'days' ? $('duration').valueAsNumber : Number(rule) };
+  const end = rule === 'date' ? { date: $('end-date').value } : rule === 'days' ? { days: $('duration').valueAsNumber }
+    : { businessDays: rule === 'business' ? $('duration').valueAsNumber : Number(rule) };
   return validatePlan({
-    version: 1, intervalDays: $('interval').valueAsNumber, weekdaysOnly: $('weekdays').checked,
-    end, repeatLast: $('repeat').checked, emails,
+    version: 2, intervalDays: $('interval').valueAsNumber, weekdaysOnly: $('weekdays').checked,
+    end, afterLast: $('after-last').value, holidays: $('holidays').value.split(/[\s,]+/).filter(Boolean), requestReceipt: $('receipt').checked, emails,
   });
 }
 function timelineEvent(list, title, day) {
@@ -90,7 +97,9 @@ function renderTimeline() {
   try {
     const plan = readPlan();
     const sentOn = $('sent-on').value;
-    const schedule = previewSchedule(plan, sentOn);
+    const schedule = previewSchedule(plan, sentOn, previewLimit);
+    $('expand-preview').hidden = !schedule.more && previewLimit === 4;
+    $('expand-preview').textContent = schedule.more ? 'Show more dates' : 'Show fewer dates';
     const list = document.createElement('ol');
     list.className = 'timeline';
     timelineEvent(list, 'Estimate sent', sentOn);
@@ -105,6 +114,7 @@ function renderTimeline() {
     if (!schedule.reminders.length) area.append(make('p', 'preview-note', 'No reminders fall inside this window.'));
     area.append(make('p', 'end-line', 'Follow-ups end ' + dateLabel(schedule.end)));
   } catch (error) {
+    $('expand-preview').hidden = true;
     area.replaceChildren(make('p', 'preview-note', error.message));
   }
 }
@@ -148,6 +158,33 @@ function checkedPlan() {
   return plan;
 }
 
+$('expand-preview').addEventListener('click', () => {
+  if ($('expand-preview').textContent === 'Show fewer dates') previewLimit = 4;
+  else previewLimit += 24;
+  renderTimeline();
+});
+async function downloadPlan(plan) {
+  const id = await planId(plan);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Pester-plan-' + id + '.json';
+  document.body.append(link);
+  try { link.click(); } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+}
+$('export-plan').addEventListener('click', () => save(() => downloadPlan(checkedPlan()),
+  'Sender copy prepared. Keep it in Downloads on the work PC.'));
+$('import-plan').addEventListener('change', () => save(async () => {
+  const input = $('import-plan');
+  const file = input.files[0];
+  try {
+    if (!file || file.size > 100000) throw new Error('Choose a Pester plan JSON file.');
+    showPlan(validatePlan(JSON.parse(await file.text())));
+  } finally { input.value = ''; }
+}, 'Plan opened. Choose where to save these settings.'));
 editor.addEventListener('submit', event => event.preventDefault());
 editor.addEventListener('input', event => {
   if (event.target.name === 'theme') return;
@@ -157,6 +194,7 @@ editor.addEventListener('input', event => {
   renderTimeline();
 });
 $('add-email').addEventListener('click', () => {
+  if (cards.children.length >= maxEmails) return;
   const card = appendEmail({ subject: '', body: '' }, true);
   updateCards();
   renderTimeline();
@@ -191,12 +229,18 @@ $('save-defaults').addEventListener('click', () => save(async () => {
   const plan = checkedPlan();
   await store.saveDefaults(plan);
   saved.defaults = plan;
-}, 'Defaults saved for new estimates.'));
+  if (!store.preview) {
+    try { await downloadPlan(plan); } catch { throw new Error('Defaults saved. Use Download sender copy to finish syncing the work PC.'); }
+  }
+}, isPreview ? 'Defaults saved for new sample estimates.' : 'Defaults saved. Check Downloads for the sender copy, or use Download sender copy.'));
 $('save-draft').addEventListener('click', () => save(async () => {
   const plan = checkedPlan();
   await store.saveDraft(plan);
   saved.draft = plan;
-}, isPreview ? 'Settings saved for this sample estimate.' : 'Settings saved on this draft for the sender update.'));
+  if (!store.preview) {
+    try { await downloadPlan(plan); } catch { throw new Error('Draft saved. Use Download sender copy to finish syncing the work PC.'); }
+  }
+}, isPreview ? 'Settings saved for this sample estimate.' : 'Draft saved. Check Downloads for the sender copy, or use Download sender copy.'));
 $('load-defaults').addEventListener('click', () => {
   showPlan(saved.defaults);
   status.textContent = 'Your defaults are in the editor. Save them for this estimate to apply them here.';
@@ -211,7 +255,7 @@ try {
       : 'Try a sample estimate. Preview settings last for this session.';
     $('save-draft').textContent = 'Save sample estimate';
   } else {
-    $('intro').textContent = 'Prepare your defaults or personalize this draft. The pilot sender still uses its current schedule.';
+    $('intro').textContent = 'Save defaults for new estimates or personalize this draft. The work PC uses the downloaded copy of each custom plan.';
     $('back').href = query.get('mode') === 'rapid' ? 'taskpane.html?mode=rapid' : 'taskpane.html';
     $('back').hidden = false;
     store = outlookStore(await getOffice());
@@ -222,7 +266,8 @@ try {
   showPlan(saved.draft ?? saved.defaults);
   loadStatus.hidden = true;
   editor.hidden = false;
-  if (saved.draft) status.textContent = 'Opened the settings saved for this estimate.';
+  if (saved.missingDraft) status.textContent = 'This draft has a private plan saved on another device. Open its saved plan file to edit it here.';
+  else if (saved.draft) status.textContent = 'Opened the settings saved for this estimate.';
 } catch (error) {
   loadStatus.textContent = error.message || 'Settings could not be opened. Reopen Pester to try again.';
   if (!isPreview) {

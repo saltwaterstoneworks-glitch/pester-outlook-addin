@@ -100,3 +100,11 @@ button:disabled { cursor: wait; opacity: .58; }
   [role="switch"]::before { content: none; }
   .themes label:has(:checked) { outline: 2px solid Highlight; }
 }
+
+.closures, .after-last, .transfer { margin-top: 1rem; }
+.closures summary { display: list-item; padding: .25rem 0; cursor: pointer; color: var(--accent); font-size: .9rem; }
+.transfer { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+.import-label { cursor: pointer; color: var(--accent); position: relative; }
+.import-label input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.import-label:focus-within { outline: 2px solid var(--accent); }
+#add-email:disabled { cursor: default; }

@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultPlan, endDay, nextReminder, previewSchedule, validatePlan } from '../sequence.mjs';
 
-test('three weekdays by default, each distinct email once', () => {
+test('default is 20 slots from day 3 through business day 60', () => {
   const plan = defaultPlan();
-  const schedule = previewSchedule(plan, '2026-12-04');
-  assert.deepEqual(schedule.reminders.map(x => x.dueOn), ['2026-12-09', '2026-12-14', '2026-12-17']);
-  assert.deepEqual(schedule.reminders.map(x => x.email), plan.emails);
+  const schedule = previewSchedule(plan, '2026-12-04', 25);
+  assert.deepEqual(schedule.reminders.slice(0,3).map(x => x.dueOn), ['2026-12-09', '2026-12-14', '2026-12-17']);
+  assert.deepEqual(schedule.reminders.slice(0,3).map(x => x.email), plan.emails);
   assert.equal(schedule.more, false);
+  assert.equal(schedule.reminders.length, 20);
+  assert.equal(schedule.end, '2027-02-26');
+  assert.equal(schedule.reminders.at(-1).dueOn,schedule.end);
 });
 
 test('calendar presets and arbitrary durations count from the actual estimate send date', () => {
@@ -51,7 +54,7 @@ test('weekday calculation agrees with day-by-day counting for full weeks and wee
 });
 
 test('repeating reuses only the final template and still honors the end date and a reply', () => {
-  const plan = { ...defaultPlan(), intervalDays: 1, weekdaysOnly: false, repeatLast: true, end: { days: 5 } };
+  const plan = { ...defaultPlan(), intervalDays: 1, weekdaysOnly: false, afterLast: 'last', end: { days: 5 } };
   plan.emails[2] = { subject: 'Project timing', body: 'Would another week work?' };
   const all = previewSchedule(plan, '2026-12-04', 10);
   assert.deepEqual(all.reminders.map(x => x.templateIndex), [0, 1, 2, 2, 2]);
@@ -73,7 +76,30 @@ test('reject incomplete, unsupported and oversized settings', () => {
   for (const changes of [{ version: 0 }, { intervalDays: 0 }, { intervalDays: 1.5 }, { weekdaysOnly: 'yes' },
     { end: { date: '2026-02-30' } }, { end: { days: 0 } }, { end: { days: 30, date: '2027-01-01' } },
     { emails: [] }, { emails: [{ subject: 'Invalid\nline', body: 'Hi' }] }, { emails: [{ subject: '', body: ' ' }] },
-    { emails: [{ subject: '', body: 'x'.repeat(2500) }] }]) {
+    { emails: [{ subject: '', body: 'x'.repeat(25000) }] }]) {
     assert.throws(() => validatePlan({ ...plan, ...changes }));
   }
+});
+
+test('ten saved messages cycle twice and an eleventh is rejected', () => {
+  const emails = Array.from({length:10},(_,i)=>({subject:'Message '+(i+1),body:('Personalized note '+i+' ').repeat(35)}));
+  const plan=validatePlan({...defaultPlan(),emails});
+  const all=previewSchedule(plan,'2026-12-07',25);
+  assert.deepEqual(all.reminders.map(r=>r.email.subject), [...emails,...emails].map(e=>e.subject));
+  assert.throws(()=>validatePlan({...plan,emails:[...emails,emails[0]]}),/ten/);
+});
+
+test('office closures extend the interval and business cutoff, including consecutive closures',()=>{
+  const plan={...defaultPlan(),end:{businessDays:3},holidays:['2026-12-10','2026-12-11','2026-12-12','2026-12-14']};
+  assert.equal(endDay(validatePlan(plan),'2026-12-08'),'2026-12-16');
+  assert.equal(nextReminder(plan,{sentOn:'2026-12-08'}).dueOn,'2026-12-16');
+  assert.equal(nextReminder({...plan,end:{days:3}},{sentOn:'2026-12-08'}),null);
+});
+
+test('legacy plans preserve calendar windows and their previous end-of-list behavior',()=>{
+  const plan={version:1,intervalDays:3,weekdaysOnly:true,end:{days:30},repeatLast:false,emails:defaultPlan().emails};
+  assert.equal(validatePlan(plan).afterLast,'stop');
+  assert.equal(previewSchedule(plan,'2026-12-04',30).reminders.length,3);
+  assert.equal(endDay(validatePlan(plan),'2026-12-04'),'2027-01-03');
+  assert.equal(validatePlan({...plan,repeatLast:true}).afterLast,'last');
 });
