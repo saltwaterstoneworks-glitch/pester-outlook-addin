@@ -24,6 +24,13 @@ a { color: var(--accent); }
 .section-head { display: flex; gap: .5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; }
 label { display: block; font-size: .9rem; font-weight: 625; }
+.day-mode { border: 0; padding: 0; margin: 1rem 0 0; min-width: 0; }
+.day-mode legend { padding: 0; margin-bottom: .34rem; font-size: .9rem; font-weight: 625; }
+.day-options { display: inline-flex; flex-wrap: wrap; gap: .2rem; padding: .2rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--canvas); }
+.day-options label { position: relative; padding: .42rem .72rem; border-radius: .4rem; cursor: pointer; }
+.day-options label:has(:checked) { background: var(--tint); color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; }
+.day-options label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.day-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   display: block; width: 100%; min-width: 0; min-height: 2.6rem; margin-top: .34rem; padding: .53rem .66rem;
   border: 1px solid var(--line); border-radius: .48rem; background: var(--surface); color: var(--ink); font-size: 1rem; font-weight: 450; line-height: 1.35;
@@ -98,6 +105,7 @@ button:disabled { cursor: wait; opacity: .58; }
 @media (forced-colors: active) {
   [role="switch"] { appearance: auto; }
   [role="switch"]::before { content: none; }
+  .day-options label:has(:checked) { outline: 1px solid Highlight; outline-offset: -1px; }
   .themes label:has(:checked) { outline: 2px solid Highlight; }
 }
 

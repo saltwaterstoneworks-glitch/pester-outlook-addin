@@ -5,9 +5,10 @@ import { freezePlan } from './settings-store.mjs?v=4';
 const button = document.querySelector('button');
 const status = document.querySelector('[role="status"]');
 const rapid = new URLSearchParams(globalThis.location?.search).get('mode') === 'rapid';
-const modeLink = document.getElementById('mode-link');
-if (rapid) { modeLink.href = 'taskpane.html'; modeLink.textContent = 'Use my business-day schedule'; }
-if (rapid) document.getElementById('settings-link').href = 'settings.html?mode=rapid';
+if (rapid) {
+  document.getElementById('mode-link').hidden = false;
+  document.getElementById('settings-link').href = 'settings.html?v=5&mode=rapid';
+}
 
 function officeCall(invoke) {
   return new Promise((resolve, reject) => invoke((result) => {

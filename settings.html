@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <title>Follow-up settings · Pester</title>
   <link rel="stylesheet" href="theme.css?v=4">
-  <link rel="stylesheet" href="settings.css?v=4">
-  <script type="module" src="settings.mjs?v=4"></script>
+  <link rel="stylesheet" href="settings.css?v=5">
+  <script type="module" src="settings.mjs?v=5"></script>
 </head>
 <body>
   <header class="masthead">
@@ -28,17 +28,23 @@
         <div class="fields">
           <section class="panel" aria-labelledby="schedule-title">
             <h2 id="schedule-title">Send schedule</h2>
+            <fieldset class="day-mode">
+              <legend>Count days between reminders</legend>
+              <div class="day-options">
+                <label><input type="radio" name="day-mode" value="business" checked>Business days</label>
+                <label><input type="radio" name="day-mode" value="calendar">Every day</label>
+              </div>
+            </fieldset>
             <div class="field-grid">
               <label>Days between emails<input id="interval" type="number" min="1" step="1" required inputmode="numeric"></label>
               <label>End follow-ups<select id="end-rule">
-                <option value="30">After 30 business days</option><option value="60">After 60 business days</option><option value="90">After 90 business days</option>
+                <option value="30" data-days>After 30 business days</option><option value="60" data-days>After 60 business days</option><option value="90" data-days>After 90 business days</option>
                 <option value="business">Custom business days</option><option value="days">Custom calendar days</option><option value="date">On a specific date</option>
               </select></label>
               <label id="duration-field" hidden><span id="duration-label">Number of days</span><input id="duration" type="number" min="1" step="1" inputmode="numeric"></label>
               <label id="date-field" hidden>Last allowed send date<input id="end-date" type="date"></label>
             </div>
-            <label class="check-row"><span><strong>Skip weekends</strong><small>Count Monday through Friday and skip office closures.</small></span><input type="checkbox" id="weekdays" role="switch"></label>
-            <details class="closures"><summary>Office closure dates</summary><label>One date per line (YYYY-MM-DD)<textarea id="holidays" rows="2" placeholder="2026-12-25"></textarea></label></details>
+            <details id="closures" class="closures"><summary>Office closure dates</summary><label>One date per line (YYYY-MM-DD)<textarea id="holidays" rows="2" placeholder="2026-12-25"></textarea></label></details>
           </section>
           <section class="panel messages" aria-labelledby="emails-title">
             <div class="section-head"><h2 id="emails-title">Reminder emails</h2><button type="button" class="text-button" id="add-email">+ Add email</button></div>

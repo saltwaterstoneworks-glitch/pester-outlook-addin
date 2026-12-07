@@ -6,6 +6,8 @@ const editor = $('editor');
 const loadStatus = $('load-status');
 const status = $('save-status');
 const cards = $('emails');
+const dayMode = editor.elements['day-mode'];
+const endPresets = [...$('end-rule').querySelectorAll('[data-days]')];
 const query = new URLSearchParams(location.search);
 const isPreview = document.documentElement.hasAttribute('data-preview') || query.get('preview') === '1';
 const formatDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -31,11 +33,16 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   editor.querySelector('input[name="theme"][value="' + theme + '"]').checked = true;
 }
-function updateEndFields() {
+function updateScheduleFields() {
+  const business = dayMode.value === 'business';
   const rule = $('end-rule').value;
+  for (const option of endPresets) {
+    option.textContent = 'After ' + option.value + (business ? ' business days' : ' calendar days');
+  }
   $('duration-field').hidden = !['days', 'business'].includes(rule);
   $('duration-label').textContent = rule === 'business' ? 'Number of business days' : 'Number of calendar days';
   $('date-field').hidden = rule !== 'date';
+  $('closures').hidden = !business && rule !== 'business';
 }
 function updateCards() {
   const all = [...cards.children];
@@ -58,14 +65,17 @@ function appendEmail(email, open = false) {
 }
 function showPlan(plan) {
   $('interval').value = plan.intervalDays;
-  $('weekdays').checked = plan.weekdaysOnly;
+  dayMode.value = plan.weekdaysOnly ? 'business' : 'calendar';
   $('after-last').value = plan.afterLast;
   $('receipt').checked = plan.requestReceipt;
   $('holidays').value = plan.holidays.join('\n');
-  $('duration').value = plan.end.businessDays ?? plan.end.days ?? 60;
+  const duration = plan.end.businessDays ?? plan.end.days;
+  $('duration').value = duration ?? 60;
   $('end-date').value = plan.end.date ?? '';
-  $('end-rule').value = plan.end.date ? 'date' : plan.end.days ? 'days' : [30, 60, 90].includes(plan.end.businessDays) ? String(plan.end.businessDays) : 'business';
-  updateEndFields();
+  const endUsesBusinessDays = Boolean(plan.end.businessDays);
+  const matchesPreset = endUsesBusinessDays === plan.weekdaysOnly && endPresets.some(option => Number(option.value) === duration);
+  $('end-rule').value = plan.end.date ? 'date' : matchesPreset ? String(duration) : endUsesBusinessDays ? 'business' : 'days';
+  updateScheduleFields();
   cards.replaceChildren();
   plan.emails.forEach((email, index) => appendEmail(email, index === 0));
   updateCards();
@@ -77,10 +87,17 @@ function readPlan() {
     subject: card.querySelector('.subject').value.trim(),
     body: card.querySelector('.body').value.trim(),
   }));
-  const end = rule === 'date' ? { date: $('end-date').value } : rule === 'days' ? { days: $('duration').valueAsNumber }
-    : { businessDays: rule === 'business' ? $('duration').valueAsNumber : Number(rule) };
+  const weekdaysOnly = dayMode.value === 'business';
+  let end;
+  if (rule === 'date') {
+    end = { date: $('end-date').value };
+  } else {
+    const custom = rule === 'days' || rule === 'business';
+    const endUnit = (custom ? rule === 'business' : weekdaysOnly) ? 'businessDays' : 'days';
+    end = { [endUnit]: custom ? $('duration').valueAsNumber : Number(rule) };
+  }
   return validatePlan({
-    version: 2, intervalDays: $('interval').valueAsNumber, weekdaysOnly: $('weekdays').checked,
+    version: 2, intervalDays: $('interval').valueAsNumber, weekdaysOnly,
     end, afterLast: $('after-last').value, holidays: $('holidays').value.split(/[\s,]+/).filter(Boolean), requestReceipt: $('receipt').checked, emails,
   });
 }
@@ -188,7 +205,7 @@ $('import-plan').addEventListener('change', () => save(async () => {
 editor.addEventListener('submit', event => event.preventDefault());
 editor.addEventListener('input', event => {
   if (event.target.name === 'theme') return;
-  updateEndFields();
+  if (event.target.name === 'day-mode' || event.target.id === 'end-rule') updateScheduleFields();
   if (event.target.classList.contains('subject')) updateCards();
   status.textContent = '';
   renderTimeline();
