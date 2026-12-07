@@ -5,18 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Pester</title>
   <link rel="stylesheet" href="theme.css?v=4">
-  <link rel="stylesheet" href="taskpane.css?v=4">
+  <link rel="stylesheet" href="taskpane.css?v=6">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" src="taskpane.js?v=5"></script>
+  <script type="module" src="taskpane.js?v=6"></script>
 </head>
 <body>
   <main>
     <h1>Estimate follow-up</h1>
     <p>The work-PC pilot starts with an estimate to yourself. Choose one approved recipient and leave Cc and Bcc empty.</p>
-    <button type="button" disabled>Track estimate</button>
+    <div class="tracking-actions">
+      <button id="track-estimate" type="button" disabled>Track estimate</button>
+      <button id="track-test" class="secondary" type="button" title="Send to yourself for up to three one-minute test reminders" hidden disabled>Track one-minute test</button>
+    </div>
     <p role="status" aria-live="polite">Connecting to Outlook…</p>
-    <a id="settings-link" href="settings.html?v=5">Follow-up settings</a>
-    <p id="mode-link" hidden><a href="taskpane.html?v=5">Use my saved follow-up schedule</a></p>
+    <a id="settings-link" href="settings.html?v=6">Follow-up settings</a>
+    <p id="mode-link" hidden><a href="taskpane.html?v=6">Use my saved follow-up schedule</a></p>
   </main>
 </body>
 </html>

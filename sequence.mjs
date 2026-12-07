@@ -2,6 +2,7 @@ export const draftKey = 'pesterSequenceV1';
 export const defaultsKey = 'pesterDefaultsV1';
 export const themeKey = 'pesterThemeV1';
 export const planHeader = 'x-pester-plan';
+export const minuteTestRef = 'test-1m-v1';
 export const maxEmails = 10;
 export const themes = ['blue', 'forest', 'plum', 'midnight'];
 

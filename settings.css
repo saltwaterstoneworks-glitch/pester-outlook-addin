@@ -58,12 +58,12 @@ summary::-webkit-details-marker { display: none; }
 details[open] .chevron { transform: rotate(225deg); margin-top: .3rem; }
 .email-fields { padding: .9rem; display: grid; gap: .7rem; }
 .remove { justify-self: start; }
-.themes { display: flex; gap: .45rem; flex-wrap: wrap; border: 0; padding: 0; margin: .9rem 0 0; min-width: 0; }
-.themes label { position: relative; display: inline-flex; gap: .42rem; align-items: center; border: 1px solid var(--line); border-radius: 2rem; padding: .38rem .65rem; font-size: .875rem; }
-.themes label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--tint); }
+.themes { display: flex; gap: .3rem; flex-wrap: wrap; border: 0; padding: 0; margin: .75rem 0 0; min-width: 0; }
+.themes label { position: relative; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border: 2px solid transparent; border-radius: 50%; }
+.themes label:has(:checked) { border-color: var(--accent); }
 .themes label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .themes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.swatch { width: .85rem; height: .85rem; border: 1px solid var(--line); border-radius: 50%; }
+.swatch { width: 1.06rem; height: 1.06rem; border: 1px solid var(--line); border-radius: 50%; }
 .blue { background: #155aa5; } .forest { background: #216346; } .plum { background: #7d3c70; } .midnight { background: #202c41; }
 .preview { position: sticky; top: 1rem; border-top: .24rem solid var(--accent); }
 .preview-date { margin-top: 1.05rem; }
@@ -107,6 +107,7 @@ button:disabled { cursor: wait; opacity: .58; }
   [role="switch"]::before { content: none; }
   .day-options label:has(:checked) { outline: 1px solid Highlight; outline-offset: -1px; }
   .themes label:has(:checked) { outline: 2px solid Highlight; }
+  .themes .swatch { forced-color-adjust: none; }
 }
 
 .closures, .after-last, .transfer { margin-top: 1rem; }

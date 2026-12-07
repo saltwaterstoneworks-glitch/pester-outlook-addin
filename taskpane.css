@@ -34,9 +34,11 @@ button {
 button:disabled { opacity: .65; }
 button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
+.tracking-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 #settings-link { display: inline-block; margin-top: .3rem; }
 html[data-theme] { color-scheme: light; }
 html[data-theme="midnight"] { color-scheme: dark; }
 html[data-theme] body { background: var(--canvas); color: var(--ink); }
-html[data-theme] button { background: var(--accent); color: var(--on-accent); }
+html[data-theme] button:not(.secondary) { background: var(--accent); color: var(--on-accent); }
+button.secondary { background: transparent; border-color: currentColor; color: var(--accent); }
 html[data-theme] a { color: var(--accent); }

@@ -1,4 +1,4 @@
-import { defaultPlan, defaultsKey, draftKey, planHeader, planId, themeKey, themes, validatePlan } from './sequence.mjs?v=4';
+import { defaultPlan, defaultsKey, draftKey, minuteTestRef, planHeader, planId, themeKey, themes, validatePlan } from './sequence.mjs?v=6';
 
 function readSettings(get) {
   const defaults = get(defaultsKey);
@@ -98,7 +98,8 @@ export function outlookStore(office) {
     const props = await settingsForDraft();
     const headers = item.internetHeaders;
     const existing = headers ? await run(done => headers.getAsync([planHeader], done)) : {};
-    const marked = Object.keys(existing ?? {}).some(k => k.toLowerCase() === planHeader && existing[k]);
+    const currentMark = Object.entries(existing ?? {}).find(([name]) => name.toLowerCase() === planHeader)?.[1];
+    const marked = Boolean(currentMark) && currentMark !== minuteTestRef;
     if (marked) await run(done => headers.removeAsync([planHeader], done));
     try {
       props.set(draftKey, value);

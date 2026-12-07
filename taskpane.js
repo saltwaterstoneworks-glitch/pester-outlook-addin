@@ -1,13 +1,14 @@
 import { geoffreyMailbox, rapidMarker, trackingHeader } from './tracking.js?v=2';
-import { planHeader, themeKey, themes } from './sequence.mjs?v=4';
-import { freezePlan } from './settings-store.mjs?v=4';
+import { minuteTestRef, planHeader, themeKey, themes } from './sequence.mjs?v=6';
+import { freezePlan } from './settings-store.mjs?v=6';
 
-const button = document.querySelector('button');
+const button = document.getElementById('track-estimate');
+const testButton = document.getElementById('track-test');
 const status = document.querySelector('[role="status"]');
 const rapid = new URLSearchParams(globalThis.location?.search).get('mode') === 'rapid';
 if (rapid) {
   document.getElementById('mode-link').hidden = false;
-  document.getElementById('settings-link').href = 'settings.html?v=5&mode=rapid';
+  document.getElementById('settings-link').href = 'settings.html?v=6&mode=rapid';
 }
 
 function officeCall(invoke) {
@@ -22,10 +23,15 @@ function officeCall(invoke) {
 
 function render(active) {
   button.textContent = active ? 'Remove tracking' : 'Track estimate';
+  testButton.hidden = rapid || Boolean(active);
   if (!active) { status.textContent = ''; return; }
-  status.textContent = active === planHeader
-    ? 'Marked for your saved schedule. Start the Pester sender on the work PC.'
-    : 'Marked for the original pilot sender.';
+  if (active[0] === trackingHeader) {
+    status.textContent = 'Marked for the original pilot sender.';
+  } else if (active[1] === minuteTestRef) {
+    status.textContent = 'Marked for a one-minute test to yourself. Start “Run one-minute tests only” on the work PC.';
+  } else {
+    status.textContent = 'Marked for your saved schedule. Start the Pester sender on the work PC.';
+  }
 }
 
 try {
@@ -44,38 +50,46 @@ try {
   }
   const headers = await officeCall((done) => item.internetHeaders.getAsync([trackingHeader, planHeader], done));
   const known = Object.entries(headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]);
-  let tracked = known.find(([name, value]) => value && (name === planHeader || name === trackingHeader))?.[0] ?? null;
+  let tracked = known.find(([name, value]) => value && (name === planHeader || name === trackingHeader)) ?? null;
   render(tracked);
   button.disabled = false;
+  testButton.disabled = false;
 
-  button.addEventListener('click', async () => {
+  async function changeTracking(test) {
+    if (button.disabled) return;
     button.disabled = true;
+    testButton.disabled = true;
     try {
       if (tracked) {
         await officeCall((done) => item.internetHeaders.removeAsync([trackingHeader, planHeader], done));
+        tracked = null;
       } else {
         const [to, cc, bcc] = await Promise.all([item.to, item.cc, item.bcc].map((recipients) =>
           officeCall((done) => recipients.getAsync(done))));
         const recipient = to[0]?.emailAddress?.toLowerCase();
         const workDomain = workAddress.split('@')[1];
-        const allowed = rapid ? recipient === geoffreyMailbox : workDomain && recipient?.split('@')[1] === workDomain;
+        const selfTest = rapid || test;
+        const allowed = selfTest ? recipient === workAddress : workDomain && recipient?.split('@')[1] === workDomain;
         if (to.length !== 1 || cc.length || bcc.length || !allowed) {
-          status.textContent = rapid ? 'Address this test only to yourself and clear Cc and Bcc.'
+          status.textContent = selfTest ? 'Address this test only to yourself and clear Cc and Bcc.'
             : 'Choose one internal address in To and clear Cc and Bcc.';
           return;
         }
         const field = rapid ? trackingHeader : planHeader;
-        const value = rapid ? rapidMarker : await freezePlan(Office);
+        const value = rapid ? rapidMarker : test ? minuteTestRef : await freezePlan(Office);
         await officeCall((done) => item.internetHeaders.setAsync({ [field]: value }, done));
+        tracked = [field, value];
       }
-      tracked = tracked ? null : (rapid ? trackingHeader : planHeader);
       render(tracked);
     } catch {
       status.textContent = 'Outlook could not update tracking. Try again.';
     } finally {
       button.disabled = false;
+      testButton.disabled = false;
     }
-  });
+  }
+  button.addEventListener('click', () => changeTracking(false));
+  testButton.addEventListener('click', () => changeTracking(true));
 } catch (error) {
   status.textContent = error.message.startsWith('Compose an email') || error.message.startsWith('This one-minute pilot')
     ? error.message : 'Pester could not load tracking. Reopen the add-in to try again.';

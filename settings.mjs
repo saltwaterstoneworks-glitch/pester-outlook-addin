@@ -1,5 +1,5 @@
-import { endDay, isDay, maxEmails, planId, previewSchedule, validatePlan } from './sequence.mjs?v=4';
-import { outlookStore, previewStore } from './settings-store.mjs?v=4';
+import { endDay, isDay, maxEmails, planId, previewSchedule, validatePlan } from './sequence.mjs?v=6';
+import { outlookStore, previewStore } from './settings-store.mjs?v=6';
 
 const $ = id => document.getElementById(id);
 const editor = $('editor');

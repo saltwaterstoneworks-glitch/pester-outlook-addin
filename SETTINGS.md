@@ -10,7 +10,7 @@ Set one to ten subjects and messages. The default cycles through them in order. 
 
 The Windows pilot sender is in the private Pester work-PC repository. The stock schedule is built in. Saving a custom plan in Outlook also requests a JSON download. The sender imports matching files from the current user’s Downloads or its local plans folder. If Outlook suppresses downloads, select **Download sender copy**. Move that file to the sender PC when editing on a different device. Only a plan fingerprint travels on the estimate. The worker waits for a matching file before sending.
 
-The original one-minute pilot uses its own tracking marker. Open **Pester** in Outlook for the saved follow-up schedule. To move an unsent draft from the one-minute pilot to the new sender, open it in **Pester**, select **Remove tracking**, then select **Track estimate** again.
+On a draft addressed only to yourself, select **Track one-minute test** and leave Cc and Bcc empty. If the draft is already marked, select **Remove tracking** first. Choose **6 · Run one-minute tests only** in the updated sender before sending the draft from Outlook. The test uses up to three reminders one minute apart and ends after a reply or ten minutes. Select **Track estimate** for the saved follow-up schedule.
 
 **Request read receipts for reminders** sends a standard optional receipt request. A matching positive read receipt can appear in the Windows status view. Outlook also displays returned receipts in the mailbox. Link clicks are outside this release. A browser-only sample is available at `settings.html?preview=1`.
 

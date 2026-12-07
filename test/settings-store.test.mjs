@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultPlan, defaultsKey, draftKey, themeKey } from '../sequence.mjs';
+import { defaultPlan, defaultsKey, draftKey, minuteTestRef, planHeader, themeKey } from '../sequence.mjs';
 import { freezePlan, outlookStore, previewStore } from '../settings-store.mjs';
 
 function officeFixture() {
@@ -121,4 +121,15 @@ test('editing a marked planned draft changes its fingerprint and pauses tracking
   f.item.saveAsync=done=>done({status:'failed',error:{message:'No connection'}});
   await assert.rejects(store.saveDraft({...defaultPlan(),intervalDays:5}),/paused/);
   assert.equal(marks['x-pester-plan'],undefined);
+});
+
+test('saving ordinary draft settings preserves a one-minute test marker', async () => {
+  const f = officeFixture();
+  f.item.internetHeaders = {
+    getAsync: (_keys, done) => done({ status: 'ok', value: { [planHeader]: minuteTestRef } }),
+    setAsync: () => assert.fail('Saving settings must preserve the test marker'),
+    removeAsync: () => assert.fail('Saving settings must preserve the test marker'),
+  };
+  await outlookStore(f.office).saveDraft({ ...defaultPlan(), intervalDays: 4 });
+  assert.equal(f.properties.get(draftKey).intervalDays, 4);
 });
