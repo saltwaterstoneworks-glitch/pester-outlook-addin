@@ -26,11 +26,11 @@ function render(active) {
   testButton.hidden = rapid || Boolean(active);
   if (!active) { status.textContent = ''; return; }
   if (active[0] === trackingHeader) {
-    status.textContent = 'Marked for the original pilot sender.';
+    status.textContent = 'This draft has older Pester tracking. Remove tracking and mark it again for Pester Sender.';
   } else if (active[1] === minuteTestRef) {
-    status.textContent = 'Marked for a one-minute test to yourself. Start “Run one-minute tests only” on the work PC.';
+    status.textContent = 'Marked for a one-minute test. In Pester Sender, choose “Run one-minute tests only.”';
   } else {
-    status.textContent = 'Marked for your saved schedule. Start the Pester sender on the work PC.';
+    status.textContent = 'Marked for your saved schedule. In Pester Sender, choose “Start regular follow-ups.”';
   }
 }
 
