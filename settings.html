@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Follow-up settings · Pester</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="settings.css">
+  <script type="module" src="settings.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <div class="wordmark"><span class="brand-mark" aria-hidden="true">p</span>Pester</div>
+      <span class="context" id="context">Outlook add-in</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Follow-up settings</h1>
+      <p id="intro">Set your timing and write the emails that follow an estimate.</p>
+      <a id="back" href="taskpane.html" hidden>Back to estimate</a>
+    </div>
+    <p id="load-status" role="status">Opening settings…</p>
+    <form id="editor" hidden>
+      <div class="layout">
+        <div class="fields">
+          <section class="panel" aria-labelledby="schedule-title">
+            <h2 id="schedule-title">Send schedule</h2>
+            <div class="field-grid">
+              <label>Days between emails<input id="interval" type="number" min="1" step="1" required inputmode="numeric"></label>
+              <label>End follow-ups<select id="end-rule">
+                <option value="30">After 30 days</option><option value="60">After 60 days</option><option value="90">After 90 days</option>
+                <option value="days">After a custom duration</option><option value="date">On a specific date</option>
+              </select></label>
+              <label id="duration-field" hidden>Number of calendar days<input id="duration" type="number" min="1" step="1" inputmode="numeric"></label>
+              <label id="date-field" hidden>Last allowed send date<input id="end-date" type="date"></label>
+            </div>
+            <label class="check-row"><span><strong>Skip weekends</strong><small>Count Monday through Friday between emails.</small></span><input type="checkbox" id="weekdays" role="switch"></label>
+          </section>
+          <section class="panel messages" aria-labelledby="emails-title">
+            <div class="section-head"><h2 id="emails-title">Reminder emails</h2><button type="button" class="text-button" id="add-email">+ Add email</button></div>
+            <p class="hint">Each email goes out once, in order. A blank subject keeps the estimate’s subject.</p>
+            <div id="emails"></div>
+            <label class="check-row"><span><strong>Repeat the last email</strong><small>Continue at the same interval until the end date.</small></span><input type="checkbox" id="repeat" role="switch"></label>
+          </section>
+          <section class="panel" aria-labelledby="appearance-title">
+            <h2 id="appearance-title">Color scheme</h2>
+            <fieldset class="themes" aria-labelledby="appearance-title">
+              <label><input type="radio" name="theme" value="blue"><i class="swatch blue"></i>Outlook blue</label>
+              <label><input type="radio" name="theme" value="forest"><i class="swatch forest"></i>Forest</label>
+              <label><input type="radio" name="theme" value="plum"><i class="swatch plum"></i>Plum</label>
+              <label><input type="radio" name="theme" value="midnight"><i class="swatch midnight"></i>Midnight</label>
+            </fieldset>
+          </section>
+        </div>
+        <aside class="panel preview" aria-labelledby="preview-title">
+          <h2 id="preview-title">Schedule preview</h2>
+          <label class="preview-date">If the estimate is sent on<input id="sent-on" type="date" required></label>
+          <div id="timeline"></div>
+          <p class="reply-note"><span aria-hidden="true">↩</span> A reply ends the sequence.</p>
+        </aside>
+      </div>
+      <footer class="actions">
+        <div class="save-buttons">
+          <button type="button" class="primary" id="save-defaults">Save my defaults</button>
+          <button type="button" class="secondary" id="save-draft">Save for this estimate</button>
+          <button type="button" class="text-button" id="load-defaults">Use my defaults</button>
+        </div>
+        <p id="save-status" role="status" aria-live="polite"></p>
+      </footer>
+    </form>
+    <noscript>Turn on JavaScript to edit and preview your follow-up settings.</noscript>
+  </main>
+  <template id="email-template">
+    <details class="email-card">
+      <summary><span class="email-number"></span><span class="email-subtitle"></span><span class="chevron" aria-hidden="true"></span></summary>
+      <div class="email-fields">
+        <label>Subject <span class="optional">(optional)</span><input class="subject" type="text" placeholder="Use estimate subject"></label>
+        <label>Message<textarea class="body" rows="4" required></textarea></label>
+        <button type="button" class="remove text-button">Remove email</button>
+      </div>
+    </details>
+  </template>
+</body>
+</html>

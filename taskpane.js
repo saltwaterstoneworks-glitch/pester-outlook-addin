@@ -1,9 +1,12 @@
 import { geoffreyMailbox, rapidMarker, trackingHeader } from './tracking.js?v=2';
+import { themeKey, themes } from './sequence.mjs';
+import { keepDraftDefaults } from './settings-store.mjs';
 
 const button = document.querySelector('button');
 const status = document.querySelector('[role="status"]');
 const rapid = new URLSearchParams(globalThis.location?.search).get('mode') === 'rapid';
 const marker = rapid ? rapidMarker : '1';
+if (rapid) document.getElementById('settings-link').href = 'settings.html?mode=rapid';
 
 function officeCall(invoke) {
   return new Promise((resolve, reject) => invoke((result) => {
@@ -22,6 +25,8 @@ function render(tracked) {
 
 try {
   const { host } = await Office.onReady();
+  const theme = Office.context.roamingSettings?.get(themeKey);
+  if (themes.includes(theme)) document.documentElement.dataset.theme = theme;
   const mailbox = Office.context.mailbox;
   const item = mailbox?.item;
   if (host !== Office.HostType.Outlook || !item?.internetHeaders) {
@@ -53,6 +58,7 @@ try {
             : 'Choose one internal address in To and clear Cc and Bcc.';
           return;
         }
+        if (!rapid) await keepDraftDefaults(Office);
         await officeCall((done) => item.internetHeaders.setAsync({ [trackingHeader]: marker }, done));
       }
       tracked = !tracked;

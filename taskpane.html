@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Pester</title>
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="taskpane.css">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script type="module" src="taskpane.js?v=2"></script>
+  <script type="module" src="taskpane.js?v=3"></script>
 </head>
 <body>
   <main>
@@ -14,6 +15,7 @@
     <p>Choose one approved internal test recipient. Pester starts tracking when you send the email.</p>
     <button type="button" disabled>Track estimate</button>
     <p role="status" aria-live="polite">Connecting to Outlook…</p>
+    <a id="settings-link" href="settings.html">Follow-up settings</a>
   </main>
 </body>
 </html>
